@@ -53,6 +53,7 @@ a.w{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:
 #hand button:first-child{margin-left:auto}#hand button:last-child{margin-right:auto}
 #hand button .emoji{width:50px;height:50px;font-size:28px}
 #hand button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent);transform:translateY(-6px)}
+#hand.over button{height:192px}#hand .year{font-size:15px;margin-top:auto}
 .ghost{position:fixed!important;z-index:9;width:118px;height:156px;margin:0!important;pointer-events:none;opacity:.92;transform:rotate(-4deg)!important}
 #again{align-self:center;min-height:40px;margin-bottom:6px;font-size:13px;background:none;border:0;color:var(--soft)}
 dialog{max-width:min(90vw,420px);border:2px solid var(--gold);border-radius:18px;background:var(--panel);color:var(--ink)}
@@ -389,6 +390,12 @@ function place(i) {
     : '❌ Не туда. «' + c.title + '» остаётся в руке.';
   draw();
 }
+function info(c) {
+  $('infoTitle').textContent = c.emoji + ' ' + yName(c.year) + ' — ' + c.title;
+  $('infoText').textContent = who(c) + '. ' + c.text;
+  $('infoWiki').href = wiki(c);
+  $('info').showModal();
+}
 function draw() {
   const kept = $('line').scrollLeft, show = n => setTimeout(() => {
     // двигаем только линию: scrollIntoView дёргал всю страницу
@@ -403,7 +410,7 @@ function draw() {
   });
   $('line').className = sel ? 'picking' : '';
   $('hint').textContent = !total ? 'Под такой фильтр карточек слишком мало, смотри шпаргалку.'
-    : !lives ? 'Жизни кончились. Верно: ' + points + ' из ' + total + '. Нажми «Начать заново».' : !hand.length ? 'Победа! Верно: ' + points + ' из ' + total + '.'
+    : !lives ? 'Жизни кончились. Верно: ' + points + ' из ' + total + '. Ниже неразгаданные: нажми на карту, чтобы изучить.' : !hand.length ? 'Победа! Верно: ' + points + ' из ' + total + '.'
     : sel ? 'Теперь нажми «+» там, где ей место.' : '👆 Тяни карту вверх. Слева раньше, справа позже.';
   const slot = i => {
     const s = el('button', '+', 'slot');
@@ -417,12 +424,7 @@ function draw() {
   line.forEach((c, i) => {
     const d = el('button', '', 'card');
     d.title = 'Открыть сведения';
-    d.onclick = () => {
-      $('infoTitle').textContent = c.emoji + ' ' + yName(c.year) + ' — ' + c.title;
-      $('infoText').textContent = who(c) + '. ' + c.text;
-      $('infoWiki').href = wiki(c);
-      $('info').showModal();
-    };
+    d.onclick = () => info(c);
     d.append(el('span', c.emoji, 'emoji'), el('span', c.title, 'title'), el('span', yName(c.year), 'year'));
     nodes.push(d);
     if (!over) nodes.push(slot(i + 1));
@@ -434,7 +436,14 @@ function draw() {
   mark(sel || last);
   focus = null;
   // в руке только эмодзи и событие: ни года, ни имени
-  $('hand').replaceChildren(...(over ? [] : hand.map(c => {
+  $('hand').className = lives ? '' : 'over';
+  $('hand').replaceChildren(...(!lives ? [...hand].sort((a, b) => a.year - b.year).map(c => {
+    // проигрыш: неразгаданные с годами, по нажатию сведения
+    const card = el('button');
+    card.append(el('span', c.emoji, 'emoji'), el('span', c.title), el('span', yName(c.year), 'year'));
+    card.onclick = () => info(c);
+    return card;
+  }) : over ? [] : hand.map(c => {
     const card = el('button');
     card.append(el('span', c.emoji, 'emoji'), el('span', c.title));
     card.setAttribute('aria-pressed', String(c === sel));
