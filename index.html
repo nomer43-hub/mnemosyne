@@ -8,7 +8,7 @@
 :root{color-scheme:dark;--ink:#f3f1ff;--soft:#aaa6d0;--accent:#8ee3d6;--gold:#ffd277;--panel:#272251;--line:#4a4385;--ok:#7ee2a8;--bad:#ff8fa3}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{font:16px/1.3 system-ui,sans-serif;color:var(--ink);background:radial-gradient(1px 1px at 20px 30px,#fff8,#0000) 0 0/140px 160px,radial-gradient(1px 1px at 90px 100px,#fff5,#0000) 0 0/190px 170px,linear-gradient(#17133a,#2a1f55) #17133a;max-width:760px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px 0 env(safe-area-inset-bottom);overflow:hidden}
+body{font:16px/1.3 system-ui,sans-serif;color:var(--ink);background:radial-gradient(1px 1px at 20px 30px,#fff8,#0000) 0 0/140px 160px,radial-gradient(1px 1px at 90px 100px,#fff5,#0000) 0 0/190px 170px,linear-gradient(#17133a,#2a1f55) #17133a;margin:0;height:100dvh;display:flex;flex-direction:column;padding:8px 0 env(safe-area-inset-bottom);overflow:hidden}
 [hidden]{display:none!important}
 header,.filters,#score,#msg{padding-inline:12px}
 header{display:flex;gap:6px;align-items:center}
@@ -22,7 +22,8 @@ summary{cursor:pointer;color:var(--soft);font-size:14px}
 .filters div{display:grid;gap:6px;padding-bottom:6px}
 #game,#list{flex:1;min-height:0}
 #game{display:flex;flex-direction:column}
-#list{overflow-y:auto;padding:0 12px}
+#list{overflow-y:auto;padding:0 12px;width:100%;max-width:760px;align-self:center}
+#line>:first-child{margin-left:auto}#line>:last-child{margin-right:auto}
 #list h2{font-size:18px;color:var(--gold)}
 small{display:block;color:var(--soft)}
 a.w{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;color:#111;font:700 22px/1 Georgia,"Times New Roman",serif;text-decoration:none}
@@ -30,17 +31,17 @@ a.w{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:
 .pile{min-width:40px;height:44px;display:grid;place-items:center;font-weight:800;border:2px solid var(--gold);border-radius:8px;background:var(--panel);box-shadow:3px 3px 0 var(--line)}
 .hearts{font-size:15px;letter-spacing:-1px}
 .points{font-size:26px;font-weight:800;color:var(--gold);min-width:28px;text-align:right}
-#line{flex:1;min-height:0;display:flex;gap:6px;align-items:center;overflow-x:auto;padding:8px 12px;scrollbar-width:none;overscroll-behavior:contain}
+#line{flex:1;min-height:0;display:flex;gap:6px;align-items:center;overflow-x:auto;padding:8px 12px;scrollbar-width:none;overscroll-behavior-x:contain;cursor:grab;user-select:none;-webkit-user-select:none}
 .card{flex:0 0 158px;height:min(100%,250px);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;text-align:center;border-radius:18px;border:2px solid #b9a8ff;background:linear-gradient(#fbfaff,#e7e1ff);color:#201a47;padding:10px 8px 8px;box-shadow:0 8px 20px #0006}
 .emoji{width:64px;height:64px;flex:none;display:grid;place-items:center;font-size:36px;border-radius:50%;background:radial-gradient(#fff,#d9d0ff)}
 .title{font-size:15px;line-height:1.25}
 .year{font-weight:800;font-size:19px;background:#2a2160;color:var(--gold);border-radius:10px;padding:2px 14px}
-.more{border:0;background:none;color:#5b3fd6;min-height:28px;padding:0 6px;font-size:13px;font-weight:700}
-.era{flex:0 0 130px;height:min(100%,250px);display:grid;place-content:center;justify-items:center;gap:6px;border:2px solid var(--line);border-radius:18px;color:var(--soft);font-size:14px;opacity:.55}
-.era b{font-size:54px;filter:grayscale(1)}
+.era{flex:0 0 130px;height:min(100%,250px);display:grid;place-content:center;justify-items:center;gap:6px;border:2px solid var(--line);border-radius:18px;color:var(--soft);font-size:14px}
+.era b{font-size:54px;filter:grayscale(1);opacity:.55}
 .slot{flex:0 0 36px;height:min(100%,250px);padding:0;border:2px dashed var(--line);background:#ffffff08;color:var(--soft);font-size:22px}
 .picking .slot{flex-basis:54px;border-color:var(--accent);color:var(--accent)}
 .slot.target{flex-basis:90px;background:#8ee3d640}
+.slot.bad{border:2px solid var(--bad);color:var(--bad);background:#ff8fa333}
 #msg{margin:0;min-height:2.6em;max-height:4em;overflow-y:auto;text-align:center;font-size:13px}
 #msg.ok{color:var(--ok)}#msg.bad{color:var(--bad);animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -51,9 +52,11 @@ a.w{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:
 #hand button .emoji{width:50px;height:50px;font-size:28px}
 #hand button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent);transform:translateY(-6px)}
 .ghost{position:fixed!important;z-index:9;width:118px;height:156px;margin:0!important;pointer-events:none;opacity:.92;transform:rotate(-4deg)!important}
-#again{align-self:center;min-height:30px;margin-bottom:6px;font-size:13px;background:none;border:0;color:var(--soft)}
+#again{align-self:center;min-height:40px;margin-bottom:6px;font-size:13px;background:none;border:0;color:var(--soft)}
 dialog{max-width:min(90vw,420px);border:2px solid var(--gold);border-radius:18px;background:var(--panel);color:var(--ink)}
+dialog h2{font-size:18px}
 dialog::backdrop{background:#000a}
+@media(max-height:760px){body{height:auto;min-height:100dvh;overflow:auto}#line{flex:none;height:230px}#list{overflow:visible}}
 @media(prefers-reduced-motion:reduce){#msg.bad{animation:none}}
 </style>
 <header><h1>Таймлайн науки</h1><button id="tabGame" aria-pressed="true">Игра</button><button id="tabList" aria-pressed="false">Шпаргалка</button></header>
@@ -71,13 +74,13 @@ dialog::backdrop{background:#000a}
   <button id="again">Начать заново</button>
 </section>
 <section id="list" hidden></section>
-<dialog id="info"><h3 id="infoTitle"></h3><p id="infoText"></p><p><a id="infoWiki" target="_blank" rel="noopener" class="w" aria-label="Статья в Википедии" title="Статья в Википедии">W</a></p><form method="dialog"><button>Закрыть</button></form></dialog>
+<dialog id="info" aria-labelledby="infoTitle"><h2 id="infoTitle"></h2><p id="infoText"></p><p><a id="infoWiki" target="_blank" rel="noopener" class="w" aria-label="Статья в Википедии" title="Статья в Википедии">W</a></p><form method="dialog"><button>Закрыть</button></form></dialog>
 <script>// год|название|кто|пояснение|эмодзи|статья в Википедии|запрос в gotquestions
 const RAW = `
 -530|Доказана теорема Пифагора|Пифагор|Квадрат гипотенузы равен сумме квадратов катетов; знали её и до Пифагора.|📐|Теорема Пифагора|теорема Пифагора
 -450|Придуманы апории: Ахиллес и черепаха|Зенон Элейский|Быстроногий Ахиллес никогда не догонит черепаху.|🐢|Апории Зенона|Зенон черепаха
 -375|Рассказан миф о пещере|Платон|Узники видят только тени на стене и принимают их за мир.|🕯️|Миф о пещере|пещера Платона
--300|Написаны «Начала»|Евклид|Геометрия, выведенная из нескольких аксиом.|📏|Начала (Евклид)|Евклид Начала
+-300|Написаны «Начала»|Евклид|Геометрия, выведенная из нескольких аксиом.|📜|Начала (Евклид)|Евклид Начала
 -250|Открыт закон Архимеда|Архимед|На тело в жидкости действует выталкивающая сила.|🛁|Закон Архимеда|закон Архимеда
 -240|Измерена окружность Земли|Эратосфен|Сравнил тени в Сиене и Александрии.|🌍|Эратосфен|Эратосфен
 150|Земля в центре мира: «Альмагест»|Птолемей|Главная геоцентрическая модель на долгие столетия.|🪐|Альмагест|Альмагест
@@ -131,7 +134,7 @@ const RAW = `
 1896|Обнаружена радиоактивность|Беккерель|Соли урана засветили фотопластинку.|☢️|Радиоактивность|Беккерель радиоактивность
 1897|Открыт электрон|Дж. Дж. Томсон|Первая известная элементарная частица.|⚡|Электрон|Томсон электрон
 1900|Появился квант энергии|Макс Планк|Энергия излучается порциями.|📦|Планк, Макс|Планк квант
-1901|Найден парадокс брадобрея|Бертран Рассел|Парадокс о множествах; образ с брадобреем появился позже.|💈|Парадокс Рассела|парадокс брадобрея
+1901|Найден парадокс Рассела (о брадобрее)|Бертран Рассел|Парадокс о множествах; образ с брадобреем появился позже.|💈|Парадокс Рассела|парадокс брадобрея
 1903|Взлетел самолёт братьев Райт|Уилбер и Орвилл Райт|Полёт длился секунды.|✈️|Братья Райт|братья Райт самолет
 1903|Описан условный рефлекс|Павлов|Слюна у собаки по сигналу.|🐕|Условный рефлекс|собака Павлова
 1905|Создана специальная теория относительности|Эйнштейн|И формула E=mc².|🚄|Специальная теория относительности|теория относительности Эйнштейна
@@ -154,7 +157,7 @@ const RAW = `
 1952|Запущен чайник Рассела|Бертран Рассел|Между Землёй и Марсом летает чайник — опровергните.|🫖|Чайник Рассела|чайник Рассела
 1953|Расшифрована двойная спираль ДНК|Уотсон и Крик|С опорой на снимки Розалинд Франклин.|🧬|Двойная спираль|Уотсон Крик спираль
 1957|Предложена многомировая интерпретация|Хью Эверетт|Все исходы измерения реализуются.|🌌|Многомировая интерпретация|Эверетт многомировая
-1960|Придумана сфера Дайсона|Фримен Дайсон|Оболочка вокруг звезды для сбора энергии.|🌞|Сфера Дайсона|сфера Дайсона
+1960|Придумана сфера Дайсона|Фримен Дайсон|Оболочка вокруг звезды для сбора энергии.|🔋|Сфера Дайсона|сфера Дайсона
 1960|Заработал первый лазер|Теодор Мейман|На кристалле рубина.|🔦|Лазер|первый лазер Мейман
 1961|Проведён эксперимент Милгрэма|Стэнли Милгрэм|Испытуемые «били током» по приказу.|😨|Эксперимент Милгрэма|эксперимент Милгрэма
 1961|Записано уравнение Дрейка|Фрэнк Дрейк|Сколько в Галактике цивилизаций, готовых на связь.|📡|Уравнение Дрейка|уравнение Дрейка
@@ -165,23 +168,23 @@ const RAW = `
 1967|Открыты пульсары|Джоселин Белл|Сигнал в шутку назвали LGM — «зелёные человечки».|📻|Пульсар|пульсар Белл
 1968|Родилась теория струн|Габриэле Венециано|Из его формулы выросла теория струн.|🎻|Теория струн|теория струн
 1974|Предсказано излучение Хокинга|Стивен Хокинг|Чёрные дыры понемногу испаряются.|🔥|Излучение Хокинга|излучение Хокинга
-1974|Изобретён кубик Рубика|Эрнё Рубик|Учебное пособие, ставшее игрушкой.|🧊|Кубик Рубика|кубик Рубика
+1974|Изобретён кубик Рубика|Эрнё Рубик|Учебное пособие, ставшее игрушкой.|🟥|Кубик Рубика|кубик Рубика
 1975|Придумано слово «фрактал»|Бенуа Мандельброт|Самоподобные фигуры.|❄️|Фрактал|фрактал Мандельброт
 1976|Придумано слово «мем»|Ричард Докинз|«Эгоистичный ген».|🧠|Мем|Докинз мем
 1980|Построена китайская комната|Джон Сёрл|Выполнять правила — ещё не значит понимать.|🀄|Китайская комната|китайская комната Сёрла
 1996|Клонирована овечка Долли|Ян Уилмут и коллеги|Первое млекопитающее из взрослой клетки.|🐑|Долли (овца)|овечка Долли
 1644|Описаны простые числа Мерсенна|Марен Мерсенн|Числа вида 2ⁿ−1.|🔢|Числа Мерсенна|числа Мерсенна
 1637|Придуманы декартовы координаты|Рене Декарт|«Геометрия», приложение к «Рассуждению о методе».|📈|Геометрия (Декарт)|декартовы координаты
-1676|Сформулирован закон Мариотта|Эдм Мариотт|Объём газа обратен давлению (Бойль — раньше).|🎈|Закон Бойля — Мариотта|закон Бойля Мариотта
+1676|Сформулирован закон Мариотта|Эдм Мариотт|Объём газа обратен давлению (Бойль — раньше).|🗜️|Закон Бойля — Мариотта|закон Бойля Мариотта
 1679|Изобретена скороварка|Дени Папен|«Папинов котёл» с предохранительным клапаном.|🍲|Папен, Дени|котел Папена
 1712|Построена паровая машина Ньюкомена|Томас Ньюкомен|Откачивала воду из шахт.|⛏️|Ньюкомен, Томас|машина Ньюкомена
 1729|Открыта аберрация света|Джеймс Брэдли|Доказательство движения Земли вокруг Солнца.|🌟|Аберрация света|Брэдли аберрация
 1761|Испытан морской хронометр H4|Джон Гаррисон|Решение задачи о долготе.|⌚|Гаррисон, Джон|Гаррисон хронометр долгота
-1763|Опубликована теорема Байеса|Томас Байес|Напечатана после смерти автора.|🎯|Теорема Байеса|теорема Байеса
+1763|Опубликована теорема Байеса|Томас Байес|Напечатана после смерти автора.|📊|Теорема Байеса|теорема Байеса
 1766|Открыт водород|Генри Кавендиш|«Горючий воздух».|💧|Водород|Кавендиш водород
 1769|Запатентована паровая машина Уатта|Джеймс Уатт|С отдельным конденсатором.|🚂|Уатт, Джеймс|паровая машина Уатта
 1774|Выделен кислород|Джозеф Пристли|Шееле получил его раньше, но напечатал позже.|🫁|Кислород|Пристли кислород
-1781|Открыта планета Уран|Уильям Гершель|Первая планета, найденная с телескопом.|🪐|Уран (планета)|Гершель Уран
+1781|Открыта планета Уран|Уильям Гершель|Первая планета, найденная с телескопом.|🔵|Уран (планета)|Гершель Уран
 1783|Предсказаны «тёмные звёзды»|Джон Мичелл|Прообраз чёрных дыр.|🌑|Мичелл, Джон|Мичелл темные звезды
 1801|Открыта Церера|Джузеппе Пиацци|Первый найденный астероид.|🌾|Церера|Пиацци Церера
 1814|Описаны фраунгоферовы линии|Йозеф Фраунгофер|Тёмные линии в спектре Солнца.|🌈|Фраунгоферовы линии|фраунгоферовы линии
@@ -317,7 +320,7 @@ const PEOPLE = Object.fromEntries(`
 `.trim().split('\n').map(l => { const [who, country, field, born, died] = l.split('|'); return [who, { country, field, born, died }]; }));
 if (typeof module !== 'undefined') module.exports = PEOPLE;
 </script>
-<script>const HITS = {"Доказана теорема Пифагора":"64","Придуманы апории: Ахиллес и черепаха":"60","Рассказан миф о пещере":"35","Написаны «Начала»":"53","Открыт закон Архимеда":"65","Измерена окружность Земли":"57","Земля в центре мира: «Альмагест»":"9","Появилась «алгебра»":"10","Описаны числа Фибоначчи":"60","Сформулирована бритва Оккама":"82","Изобретён печатный станок":"17","Солнце поставлено в центр мира":"31","Изобретён телескоп":"15","Открыты законы Кеплера":"16","Записана великая теорема Ферма":"96","Придуманы декартовы координаты":"23","Изобретён ртутный барометр":"4","Описаны простые числа Мерсенна":"3","Опыт с магдебургскими полушариями":"43","Придумана биологическая «клетка»":"2","Опубликовано пари Паскаля":"26","Сформулирован закон Мариотта":"9","Изложены законы Ньютона":"127","Поставлена задача о брахистохроне":"1","Предсказано возвращение кометы Галлея":"146","Построена паровая машина Ньюкомена":"2","Вышла «Система природы»":"23","Решена задача о кёнигсбергских мостах":"13","Выдвинута проблема Гольдбаха":"3","Воздушный змей поймал молнию":"20","Испытан морской хронометр H4":"2","Опубликована теорема Байеса":"6","Открыт водород":"8","Запатентована паровая машина Уатта":"11","Найдены точки Лагранжа":"16","Выделен кислород":"11","Открыта планета Уран":"34","Полетел первый воздушный шар с людьми":"58","Придумана прививка от оспы":"29","Поставлен опыт с двумя щелями":"1","Открыта Церера":"5","Изобретены консервы":"8","Появился демон Лапласа":"8","Описаны фраунгоферовы линии":"4","Изобретён стетоскоп":"9","Придуман шрифт для слепых":"142","Сделана первая сохранившаяся фотография":"9","Замечено броуновское движение":"35","Открыта вулканизация резины":"9","Открыт эффект Доплера":"31","Замечен цикл солнечных пятен":"1","Показан эфирный наркоз":"3","Нептун найден «на кончике пера»":"30","Предложена абсолютная шкала температур":"6","Подвешен маятник Фуко":"72","Открыта лента Мёбиуса":"89","Вышло «Происхождение видов»":"65","Создан спектральный анализ":"3","Изобретена пастеризация":"20","Открыты законы наследственности":"33","Придумано кольцо бензола":"21","Родился демон Максвелла":"54","Запатентован динамит":"44","Составлена таблица Менделеева":"414","Запатентована колючая проволока":"10","Запатентован телефон":"105","Изобретён фонограф":"49","Увидены «каналы» на Марсе":"36","Открыты Фобос и Деймос":"2","Придумана бутылка Клейна":"45","Открыты X-лучи":"146","Обнаружена радиоактивность":"10","Открыт электрон":"9","Появился квант энергии":"20","Найден парадокс брадобрея":"13","Взлетел самолёт братьев Райт":"45","Описан условный рефлекс":"90","Создана специальная теория относительности":"84","Построена планетарная модель атома":"7","Заявлен дрейф материков":"17","Создана общая теория относительности":"37","Вычислен радиус Шварцшильда":"3","Предложены волны де Бройля":"3","Сформулирован принцип неопределённости":"35","Открыт пенициллин":"56","Открыт закон Хаббла":"15","Доказаны теоремы Гёделя":"16","Предложен «первичный атом»":"3","Посажен в ящик кот Шрёдингера":"154","Описана машина Тьюринга":"38","Изобретён транзистор":"6","Предложен тест Тьюринга":"83","Задан вопрос «Где все?»: парадокс Ферми":"27","Придумана дилемма заключённого":"14","Запущен чайник Рассела":"22","Расшифрована двойная спираль ДНК":"24","Предложена многомировая интерпретация":"2","Придумана сфера Дайсона":"15","Проведён эксперимент Милгрэма":"21","Записано уравнение Дрейка":"4","Найден аттрактор Лоренца":"9","Придуманы кварки":"5","Предсказан бозон Хиггса":"47","Сформулирован закон Мура":"157","Открыты пульсары":"1","Родилась теория струн":"46","Предсказано излучение Хокинга":"7","Изобретён кубик Рубика":"210","Придумано слово «фрактал»":"29","Придумано слово «мем»":"16","Построена китайская комната":"1","Клонирована овечка Долли":"56"};
+<script>const HITS = {"Доказана теорема Пифагора":"64","Придуманы апории: Ахиллес и черепаха":"60","Рассказан миф о пещере":"35","Написаны «Начала»":"53","Открыт закон Архимеда":"65","Измерена окружность Земли":"57","Земля в центре мира: «Альмагест»":"9","Появилась «алгебра»":"10","Описаны числа Фибоначчи":"60","Сформулирована бритва Оккама":"82","Изобретён печатный станок":"17","Солнце поставлено в центр мира":"31","Изобретён телескоп":"15","Открыты законы Кеплера":"16","Записана великая теорема Ферма":"96","Придуманы декартовы координаты":"23","Изобретён ртутный барометр":"4","Описаны простые числа Мерсенна":"3","Опыт с магдебургскими полушариями":"43","Придумана биологическая «клетка»":"2","Опубликовано пари Паскаля":"26","Сформулирован закон Мариотта":"9","Изложены законы Ньютона":"127","Поставлена задача о брахистохроне":"1","Предсказано возвращение кометы Галлея":"146","Построена паровая машина Ньюкомена":"2","Вышла «Система природы»":"23","Решена задача о кёнигсбергских мостах":"13","Выдвинута проблема Гольдбаха":"3","Воздушный змей поймал молнию":"20","Испытан морской хронометр H4":"2","Опубликована теорема Байеса":"6","Открыт водород":"8","Запатентована паровая машина Уатта":"11","Найдены точки Лагранжа":"16","Выделен кислород":"11","Открыта планета Уран":"34","Полетел первый воздушный шар с людьми":"58","Придумана прививка от оспы":"29","Поставлен опыт с двумя щелями":"1","Открыта Церера":"5","Изобретены консервы":"8","Появился демон Лапласа":"8","Описаны фраунгоферовы линии":"4","Изобретён стетоскоп":"9","Придуман шрифт для слепых":"142","Сделана первая сохранившаяся фотография":"9","Замечено броуновское движение":"35","Открыта вулканизация резины":"9","Открыт эффект Доплера":"31","Замечен цикл солнечных пятен":"1","Показан эфирный наркоз":"3","Нептун найден «на кончике пера»":"30","Предложена абсолютная шкала температур":"6","Подвешен маятник Фуко":"72","Открыта лента Мёбиуса":"89","Вышло «Происхождение видов»":"65","Создан спектральный анализ":"3","Изобретена пастеризация":"20","Открыты законы наследственности":"33","Придумано кольцо бензола":"21","Родился демон Максвелла":"54","Запатентован динамит":"44","Составлена таблица Менделеева":"414","Запатентована колючая проволока":"10","Запатентован телефон":"105","Изобретён фонограф":"49","Увидены «каналы» на Марсе":"36","Открыты Фобос и Деймос":"2","Придумана бутылка Клейна":"45","Открыты X-лучи":"146","Обнаружена радиоактивность":"10","Открыт электрон":"9","Появился квант энергии":"20","Найден парадокс Рассела (о брадобрее)":"13","Взлетел самолёт братьев Райт":"45","Описан условный рефлекс":"90","Создана специальная теория относительности":"84","Построена планетарная модель атома":"7","Заявлен дрейф материков":"17","Создана общая теория относительности":"37","Вычислен радиус Шварцшильда":"3","Предложены волны де Бройля":"3","Сформулирован принцип неопределённости":"35","Открыт пенициллин":"56","Открыт закон Хаббла":"15","Доказаны теоремы Гёделя":"16","Предложен «первичный атом»":"3","Посажен в ящик кот Шрёдингера":"154","Описана машина Тьюринга":"38","Изобретён транзистор":"6","Предложен тест Тьюринга":"83","Задан вопрос «Где все?»: парадокс Ферми":"27","Придумана дилемма заключённого":"14","Запущен чайник Рассела":"22","Расшифрована двойная спираль ДНК":"24","Предложена многомировая интерпретация":"2","Придумана сфера Дайсона":"15","Проведён эксперимент Милгрэма":"21","Записано уравнение Дрейка":"4","Найден аттрактор Лоренца":"9","Придуманы кварки":"5","Предсказан бозон Хиггса":"47","Сформулирован закон Мура":"157","Открыты пульсары":"1","Родилась теория струн":"46","Предсказано излучение Хокинга":"7","Изобретён кубик Рубика":"210","Придумано слово «фрактал»":"29","Придумано слово «мем»":"16","Построена китайская комната":"1","Клонирована овечка Долли":"56"};
 </script>
 <script>
 const $ = id => document.getElementById(id);
@@ -344,7 +347,13 @@ const selected = () => CARDS.filter(c =>
   (!$('country').value || PEOPLE[c.who].country === $('country').value) &&
   (!$('field').value || PEOPLE[c.who].field === $('field').value));
 
-let deck, hand, line, lives, sel, total, focus, points;
+let deck, hand, line, lives, sel, total, focus, points, misses, last;
+// промах хранится соседями, а не номером места: линия растёт, номера сдвигаются
+const tried = (c, j) => (misses.get(c) || []).some(([a, b]) => j > line.indexOf(a) && j <= (b ? line.indexOf(b) : line.length));
+const mark = c => [...($('line').children || [])].filter(n => n.className.startsWith('slot')).forEach((s, j) => {
+  s.classList.toggle('bad', tried(c, j));
+  s.setAttribute('aria-label', 'Поставить сюда, место ' + (j + 1) + (tried(c, j) ? ', здесь уже была ошибка' : ''));
+});
 function start() {
   const pool = selected().map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, 51);
   total = Math.max(pool.length - 1, 0);
@@ -354,6 +363,8 @@ function start() {
   lives = 10;
   points = 0;
   sel = null;
+  last = null;
+  misses = new Map();
   focus = line[0];
   $('msg').textContent = '';
   draw();
@@ -365,7 +376,8 @@ function place(i) {
   const c = sel;
   const ok = (i === 0 || line[i - 1].year <= c.year) && (i === line.length || c.year <= line[i].year);
   if (ok) { points++; line.splice(i, 0, c); hand.splice(hand.indexOf(c), 1); }
-  else lives--;
+  else { lives--; misses.set(c, [...(misses.get(c) || []), [line[i - 1], line[i]]]); }
+  last = ok ? null : c;
   if (deck.length) hand.push(deck.shift());
   sel = null;
   focus = ok ? c : i;
@@ -376,17 +388,24 @@ function place(i) {
   draw();
 }
 function draw() {
-  const kept = $('line').scrollLeft, show = n => setTimeout(() => n.scrollIntoView?.({ inline: 'center', block: 'nearest' }));
+  const kept = $('line').scrollLeft, show = n => setTimeout(() => {
+    // двигаем только линию: scrollIntoView дёргал всю страницу
+    const r = n.getBoundingClientRect?.(), b = $('line').getBoundingClientRect?.();
+    if (r) $('line').scrollLeft += r.left + r.width / 2 - b.left - b.width / 2;
+  });
   const over = !lives || !hand.length;
   $('score').replaceChildren(...(total ? [el('span', String(deck.length), 'pile'), el('span', '❤️'.repeat(lives) + '🤍'.repeat(10 - lives), 'hearts'), el('span', String(points), 'points')] : []));
+  [['Карт в колоде: ' + deck.length], ['Жизней: ' + lives + ' из 10'], ['Верно: ' + points]].forEach(([label], i) => {
+    const n = $('score').children?.[i];
+    if (n) { n.setAttribute('role', 'img'); n.setAttribute('aria-label', label); n.title = label; }
+  });
   $('line').className = sel ? 'picking' : '';
   $('hint').textContent = !total ? 'Под такой фильтр карточек слишком мало, смотри шпаргалку.'
-    : !lives ? 'Жизни кончились.' : !hand.length ? 'Победа!'
+    : !lives ? 'Жизни кончились. Верно: ' + points + ' из ' + total + '. Нажми «Начать заново».' : !hand.length ? 'Победа! Верно: ' + points + ' из ' + total + '.'
     : sel ? 'Теперь нажми «+» там, где ей место.' : '👆 Тяни карту вверх. Слева раньше, справа позже.';
   const slot = i => {
     const s = el('button', '+', 'slot');
-    s.setAttribute('aria-label', 'Поставить сюда, место ' + (i + 1));
-    s.onclick = () => place(i);
+    s.onclick = e => { place(i); if (!e.detail) ($('hand').querySelector('button') || $('again')).focus(); };
     if (focus === i) show(s);
     return s;
   };
@@ -394,14 +413,15 @@ function draw() {
   const nodes = [era('🏛️', '← раньше')];
   if (!over) nodes.push(slot(0));
   line.forEach((c, i) => {
-    const d = el('div', '', 'card'), more = el('button', 'Подробнее…', 'more');
-    more.onclick = () => {
+    const d = el('button', '', 'card');
+    d.title = 'Открыть сведения';
+    d.onclick = () => {
       $('infoTitle').textContent = c.emoji + ' ' + yName(c.year) + ' — ' + c.title;
       $('infoText').textContent = who(c) + '. ' + c.text;
       $('infoWiki').href = wiki(c);
       $('info').showModal();
     };
-    d.append(el('span', c.emoji, 'emoji'), more, el('span', c.title, 'title'), el('span', yName(c.year), 'year'));
+    d.append(el('span', c.emoji, 'emoji'), el('span', c.title, 'title'), el('span', yName(c.year), 'year'));
     nodes.push(d);
     if (!over) nodes.push(slot(i + 1));
     if (c === focus) show(d);
@@ -409,13 +429,14 @@ function draw() {
   nodes.push(era('🚀', 'позже →'));
   $('line').replaceChildren(...nodes);
   $('line').scrollLeft = kept;
+  mark(sel || last);
   focus = null;
   // в руке только эмодзи и событие: ни года, ни имени
   $('hand').replaceChildren(...(over ? [] : hand.map(c => {
     const card = el('button');
     card.append(el('span', c.emoji, 'emoji'), el('span', c.title));
     card.setAttribute('aria-pressed', String(c === sel));
-    card.onclick = () => { sel = c; draw(); };
+    card.onclick = e => { sel = c; last = null; draw(); if (!e.detail) $('line').querySelector('.slot')?.focus(); };
     card.onpointerdown = e => drag(e, card, c);
     return card;
   })));
@@ -436,6 +457,8 @@ function drag(e, card, c) {
       document.body.append(ghost);
       board.className = 'picking';
       sel = c;
+      last = null;
+      mark(c);
     }
     ghost.style.left = m.clientX - 59 + 'px';
     ghost.style.top = m.clientY - 110 + 'px';
@@ -444,14 +467,14 @@ function drag(e, card, c) {
     if (m.clientX > box.right - 40) board.scrollLeft += 12;
     const all = slots();
     target = -1;
-    if (m.clientY < box.bottom + 20) {
+    if (m.clientY < box.bottom + 20 && m.clientY > box.top - 20) {
       let best = Infinity;
       all.forEach((s, i) => {
         const r = s.getBoundingClientRect(), dist = Math.abs(r.left + r.width / 2 - m.clientX);
         if (dist < best) { best = dist; target = i; }
       });
     }
-    all.forEach((s, i) => s.className = i === target ? 'slot target' : 'slot');
+    all.forEach((s, i) => s.classList.toggle('target', i === target));
   };
   const end = drop => {
     card.onpointermove = card.onpointerup = card.onpointercancel = null;
@@ -463,6 +486,23 @@ function drag(e, card, c) {
   card.onpointerup = () => end(true);
   card.onpointercancel = () => end(false);
 }
+// пальцем линия листается сама; мышью — зажать и тянуть, без открытия карточки
+let from = null, moved = false;
+$('line').onpointerdown = e => { moved = false; from = e.pointerType === 'mouse' && !e.button ? e.clientX + $('line').scrollLeft : null; };
+$('line').onpointermove = e => {
+  if (from === null || !e.buttons) return from = null;
+  if (!moved && Math.abs(from - $('line').scrollLeft - e.clientX) < 6) return;
+  moved = true;
+  $('line').scrollLeft = from - e.clientX;
+};
+// колёсико мыши листает линию и руку вбок; у края и с Ctrl отдаём событие странице
+for (const id of ['line', 'hand']) $(id).onwheel = e => {
+  const b = $(id), d = e.deltaY, edge = d > 0 ? b.scrollLeft + b.clientWidth >= b.scrollWidth - 1 : b.scrollLeft <= 0;
+  if (e.ctrlKey || edge || Math.abs(e.deltaX) > Math.abs(d)) return;
+  e.preventDefault();
+  b.scrollLeft += d;
+};
+$('line').addEventListener?.('click', e => { if (moved && e.detail) e.stopPropagation(); moved = false; }, true);
 function drawList() {
   let prev;
   const nodes = [];
