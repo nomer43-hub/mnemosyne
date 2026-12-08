@@ -25,6 +25,7 @@ summary{cursor:pointer;color:var(--soft);font-size:14px}
 #list{overflow-y:auto;padding:0 12px}
 #list h2{font-size:18px;color:var(--gold)}
 small{display:block;color:var(--soft)}
+a{color:var(--accent)}
 #score{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .pile{min-width:40px;height:44px;display:grid;place-items:center;font-weight:800;border:2px solid var(--gold);border-radius:8px;background:var(--panel);box-shadow:3px 3px 0 var(--line)}
 .hearts{font-size:15px;letter-spacing:-1px}
@@ -70,7 +71,7 @@ dialog::backdrop{background:#000a}
   <button id="again">Начать заново</button>
 </section>
 <section id="list" hidden></section>
-<dialog id="info"><h3 id="infoTitle"></h3><p id="infoText"></p><form method="dialog"><button>Закрыть</button></form></dialog>
+<dialog id="info"><h3 id="infoTitle"></h3><p id="infoText"></p><p><a id="infoWiki" target="_blank" rel="noopener">Статья в Википедии</a></p><form method="dialog"><button>Закрыть</button></form></dialog>
 <script>// год|название|кто|пояснение|эмодзи|статья в Википедии|запрос в gotquestions
 const RAW = `
 -530|Доказана теорема Пифагора|Пифагор|Квадрат гипотенузы равен сумме квадратов катетов; знали её и до Пифагора.|📐|Теорема Пифагора|теорема Пифагора
@@ -327,6 +328,7 @@ const yName = y => y < 0 ? -y + ' до н. э.' : '' + y;
 const life = p => p.born ? yName(+p.born) + ' – ' + (p.died ? yName(+p.died) : 'н. в.') : '';
 const who = c => { const p = PEOPLE[c.who]; return c.who + (life(p) ? ' (' + life(p) + ')' : '') + ' · ' + p.country; };
 const hits = c => typeof HITS !== 'undefined' && HITS[c.title] ? 'Вопросов ЧГК по теме: ≈' + HITS[c.title] : '';
+const wiki = c => 'https://ru.wikipedia.org/wiki/' + encodeURIComponent(c.wiki.replace(/ /g, '_'));
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 
 function fill(id, label, values, name = v => v) {
@@ -396,6 +398,7 @@ function draw() {
     more.onclick = () => {
       $('infoTitle').textContent = c.emoji + ' ' + yName(c.year) + ' — ' + c.title;
       $('infoText').textContent = who(c) + '. ' + c.text;
+      $('infoWiki').href = wiki(c);
       $('info').showModal();
     };
     d.append(el('span', c.emoji, 'emoji'), more, el('span', c.title, 'title'), el('span', yName(c.year), 'year'));
@@ -467,6 +470,9 @@ function drawList() {
     if (century(c.year) !== prev) nodes.push(el('h2', cName(prev = century(c.year))));
     const d = el('p');
     d.append(el('span', yName(c.year), 'year'), ' ' + c.emoji + ' ' + c.title, el('small', who(c) + ' · ' + PEOPLE[c.who].field), el('small', c.text), el('small', hits(c)));
+    const a = el('a', 'Википедия');
+    a.href = wiki(c); a.target = '_blank'; a.rel = 'noopener';
+    d.append(a);
     nodes.push(d);
   }
   $('list').replaceChildren(...nodes);
