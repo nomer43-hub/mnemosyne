@@ -53,12 +53,16 @@ a.w{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:
 #hand button:first-child{margin-left:auto}#hand button:last-child{margin-right:auto}
 #hand button .emoji{width:50px;height:50px;font-size:28px}
 #hand button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent);transform:translateY(-6px)}
-#hand.over button{height:192px}#hand .year{font-size:15px;margin-top:auto}
-.ghost{position:fixed!important;z-index:9;width:118px;height:156px;margin:0!important;pointer-events:none;opacity:.92;transform:rotate(-4deg)!important}
+#hand.over button,#hand.hinted button{height:196px}#hand .tip{font-size:12px;font-weight:700;color:#b3173d}#hand .year{font-size:15px;margin-top:auto}
+.ghost{position:fixed!important;z-index:9;width:118px;min-height:156px;margin:0!important;pointer-events:none;opacity:.92;transform:rotate(-4deg)!important}
 #again{align-self:center;min-height:40px;margin-bottom:6px;font-size:13px;background:none;border:0;color:var(--soft)}
 dialog{max-width:min(90vw,420px);border:2px solid var(--gold);border-radius:18px;background:var(--panel);color:var(--ink)}
 dialog h2{font-size:18px}
 dialog::backdrop{background:#000a}
+#share{align-self:center;flex-shrink:0;margin-top:6px;background:var(--gold);border-color:var(--gold);color:#14233a;font-weight:700}
+#card img{display:block;width:100%;max-height:55dvh;object-fit:contain;margin:0 auto 8px}
+#card a{color:var(--accent);word-break:break-all}
+#card p,#card form{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 @media(max-height:760px){body{height:auto;min-height:100dvh;overflow:auto}#line{flex:none;height:230px}#list{overflow:visible}}
 @media(prefers-reduced-motion:reduce){#msg.bad{animation:none}.card.new{animation:none;box-shadow:0 0 0 6px var(--ok)}}
 </style>
@@ -74,10 +78,12 @@ dialog::backdrop{background:#000a}
   <p id="msg" aria-live="polite"></p>
   <p id="hint"></p>
   <div id="hand"></div>
+  <button id="share" hidden>Поделиться результатом</button>
   <button id="again">Начать заново</button>
 </section>
 <section id="list" hidden></section>
 <dialog id="info" aria-labelledby="infoTitle"><h2 id="infoTitle"></h2><p id="infoText"></p><p><a id="infoWiki" target="_blank" rel="noopener" class="w" aria-label="Статья в Википедии" title="Статья в Википедии">W</a></p><form method="dialog"><button>Закрыть</button></form></dialog>
+<dialog id="card" aria-labelledby="cardTitle"><h2 id="cardTitle">Поделиться результатом</h2><img id="cardImg" alt=""><p><a id="cardLink" target="_blank" rel="noopener"></a></p><form method="dialog"><button type="button" id="cardSend">Отправить</button><button>Закрыть</button></form></dialog>
 <script>// год|название|кто|пояснение|эмодзи|статья в Википедии|запрос в gotquestions
 const RAW = `
 -530|Доказана теорема Пифагора|Пифагор|Квадрат гипотенузы равен сумме квадратов катетов; знали её и до Пифагора.|📐|Теорема Пифагора|теорема Пифагора
@@ -350,7 +356,7 @@ const selected = () => CARDS.filter(c =>
   (!$('country').value || PEOPLE[c.who].country === $('country').value) &&
   (!$('field').value || PEOPLE[c.who].field === $('field').value));
 
-let deck, hand, line, lives, sel, total, focus, points, misses, last;
+let deck, hand, line, lives, sel, total, focus, points, misses, last, seed, tips;
 // промах хранится соседями, а не номером места: линия растёт, номера сдвигаются
 const tried = (c, j) => (misses.get(c) || []).some(([a, b]) => j > line.indexOf(a) && j <= (b ? line.indexOf(b) : line.length));
 const mark = c => [...($('line').children || [])].filter(n => n.className.startsWith('slot')).forEach((s, j) => {
@@ -361,6 +367,7 @@ function start() {
   const pool = selected().map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, 51);
   total = Math.max(pool.length - 1, 0);
   line = pool.splice(0, 1);
+  seed = line[0];
   hand = pool.splice(0, 3);
   deck = pool;
   lives = 10;
@@ -368,18 +375,29 @@ function start() {
   sel = null;
   last = null;
   misses = new Map();
+  tips = new Map();
   focus = line[0];
   $('msg').textContent = '';
   draw();
   drawList();
 }
+// подсказка-промежуток: чем древнее, тем шире; с каждой ошибкой вдвое уже (не меньше 10 лет),
+// новый всегда внутри прежнего, и год не посередине
+function range(year, miss = 0, [min, max] = [-Infinity, new Date().getFullYear()]) {
+  const base = Math.max(40, Math.round((new Date().getFullYear() - year) / 50) * 10);
+  const width = Math.max(10, Math.round(base / 2 ** Math.min(miss, 2) / 5) * 5);
+  const low = Math.max(min, year - width), high = Math.min(year, max - width);
+  const from = low + Math.floor(Math.random() * (high - low + 1));
+  return [from, from + width];
+}
+const tipText = ([from, to]) => 'с ' + yName(from || -1) + ' по ' + yName(to || 1);
 // правила Клио: после любого хода берём новую карту, ошибочная остаётся в руке
 function place(i) {
   if (!sel || !lives) return;
   const c = sel;
   const ok = (i === 0 || line[i - 1].year <= c.year) && (i === line.length || c.year <= line[i].year);
   if (ok) { points++; line.splice(i, 0, c); hand.splice(hand.indexOf(c), 1); }
-  else { lives--; misses.set(c, [...(misses.get(c) || []), [line[i - 1], line[i]]]); }
+  else { lives--; tips.set(c, range(c.year, (misses.get(c) || []).length, tips.get(c))); misses.set(c, [...(misses.get(c) || []), [line[i - 1], line[i]]]); }
   last = ok ? null : c;
   if (deck.length) hand.push(deck.shift());
   sel = null;
@@ -403,7 +421,8 @@ function draw() {
     if (r) $('line').scrollLeft += r.left + r.width / 2 - b.left - b.width / 2;
   });
   const over = !lives || !hand.length;
-  $('score').replaceChildren(...(total ? [el('span', String(deck.length), 'pile'), el('span', '❤️'.repeat(lives) + '🤍'.repeat(10 - lives), 'hearts'), el('span', String(points), 'points')] : []));
+  $('share').hidden = !over || !total;
+  $('score').replaceChildren(...(total ? [el('span', String(deck.length), 'pile'), el('span', '❤️'.repeat(lives) + '💀'.repeat(10 - lives), 'hearts'), el('span', String(points), 'points')] : []));
   [['Карт в колоде: ' + deck.length], ['Жизней: ' + lives + ' из 10'], ['Верно: ' + points]].forEach(([label], i) => {
     const n = $('score').children?.[i];
     if (n) { n.setAttribute('role', 'img'); n.setAttribute('aria-label', label); n.title = label; }
@@ -436,7 +455,7 @@ function draw() {
   mark(sel || last);
   focus = null;
   // в руке только эмодзи и событие: ни года, ни имени
-  $('hand').className = lives ? '' : 'over';
+  $('hand').className = !lives ? 'over' : hand.some(c => tips.has(c)) ? 'hinted' : '';
   $('hand').replaceChildren(...(!lives ? [...hand].sort((a, b) => a.year - b.year).map(c => {
     // проигрыш: неразгаданные с годами, по нажатию сведения
     const card = el('button');
@@ -445,6 +464,7 @@ function draw() {
     return card;
   }) : over ? [] : hand.map(c => {
     const card = el('button');
+    if (tips.has(c)) card.append(el('span', 'Подсказка: ' + tipText(tips.get(c)), 'tip'));
     card.append(el('span', c.emoji, 'emoji'), el('span', c.title));
     card.setAttribute('aria-pressed', String(c === sel));
     card.onclick = e => { sel = c; last = null; draw(); if (!e.detail) $('line').querySelector('.slot')?.focus(); };
@@ -537,6 +557,58 @@ for (const [tab, other] of [['tabGame', 'tabList'], ['tabList', 'tabGame']]) $(t
   $('list').hidden = tab !== 'tabList';
 };
 $('again').onclick = start;
+// постоянный адрес: из файла на диске location дал бы локальный путь
+const URL_GAME = 'https://nomer43-hub.github.io/timeline-nauki/';
+function picture() {
+  const cv = el('canvas'), x = cv.getContext('2d');
+  cv.width = cv.height = 1080;
+  const text = (t, y, size, color, px = 540, font = 'system-ui,sans-serif') => {
+    x.font = '700 ' + size + 'px ' + font;
+    x.fillStyle = color;
+    x.fillText(t, px, y);
+  };
+  const bg = x.createLinearGradient(0, 0, 0, 1080);
+  bg.addColorStop(0, '#17133a');
+  bg.addColorStop(1, '#2a1f55');
+  x.fillStyle = bg;
+  x.fillRect(0, 0, 1080, 1080);
+  x.textAlign = 'center';
+  text('Таймлайн науки', 120, 72, '#ffd277', 540, 'Georgia,serif');
+  text(lives ? 'Победа!' : 'Мой результат', 200, 44, '#aaa6d0');
+  text(points + ' из ' + total, 390, 180, '#f3f1ff');
+  text('открытий на своём месте', 465, 40, '#aaa6d0');
+  text('❤️'.repeat(lives) + '💀'.repeat(10 - lives), 545, 44, '#f3f1ff');
+  const found = line.filter(c => c !== seed);
+  found.forEach((c, i) => {
+    const row = Math.floor(i / 10), inRow = Math.min(found.length - row * 10, 10);
+    text(c.emoji, 640 + row * 68, 52, '#fff', 540 + (i % 10 - (inRow - 1) / 2) * 90);
+  });
+  text('Сыграй тоже:', 990, 36, '#aaa6d0');
+  text(URL_GAME.slice(8, -1), 1042, 40, '#8ee3d6');
+  return cv.toDataURL('image/png');
+}
+const message = () => 'Таймлайн науки: ' + points + ' из ' + total + '. Сможешь лучше? ' + URL_GAME;
+let file;
+const canSend = () => navigator.canShare?.({ files: [file] });
+$('share').onclick = () => {
+  const data = picture();
+  // файл готовим заранее: iPhone разрешает «Отправить» только сразу по нажатию
+  file = new File([Uint8Array.from(atob(data.split(',')[1]), ch => ch.charCodeAt(0))], 'timeline-nauki.png', { type: 'image/png' });
+  $('cardImg').src = data;
+  $('cardImg').alt = 'Результат: ' + points + ' из ' + total;
+  $('cardLink').href = $('cardLink').textContent = URL_GAME;
+  $('cardSend').textContent = canSend() ? 'Отправить' : 'Скопировать ссылку';
+  $('card').showModal();
+};
+$('cardSend').onclick = async () => {
+  try {
+    if (canSend()) return await navigator.share({ files: [file], text: message() });
+    await navigator.clipboard.writeText(message());
+    $('cardSend').textContent = 'Скопировано ✓';
+  } catch (e) {
+    if (e.name !== 'AbortError') $('cardSend').textContent = 'Не вышло, скопируй ссылку выше';
+  }
+};
 start();
 </script>
 </html>
