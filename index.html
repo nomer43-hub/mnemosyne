@@ -91,7 +91,7 @@ dialog::backdrop{background:#000a}
 </section>
 <section id="list" hidden></section>
 <dialog id="info" aria-labelledby="infoTitle"><h2 id="infoTitle"></h2><p id="infoText"></p><p><a id="infoWiki" target="_blank" rel="noopener" class="w" aria-label="Статья в Википедии" title="Статья в Википедии">W</a></p><form method="dialog"><button>Закрыть</button></form></dialog>
-<dialog id="card" aria-labelledby="cardTitle"><h2 id="cardTitle">Поделиться результатом</h2><img id="cardImg" alt=""><p><a id="cardLink" target="_blank" rel="noopener"></a></p><form method="dialog"><button type="button" id="cardSend">Отправить</button><button>Закрыть</button></form></dialog>
+<dialog id="card" aria-labelledby="cardTitle"><h2 id="cardTitle">Поделиться результатом</h2><img id="cardImg" alt=""><p><a id="cardLink" target="_blank" rel="noopener"></a></p><form method="dialog"><button type="button" id="cardSend">Отправить</button><button type="button" id="cardCopy">Скопировать со ссылкой</button><button>Закрыть</button></form></dialog>
 <script>// год|название|кто|пояснение|эмодзи|статья в Википедии|запрос в gotquestions
 const RAW = `
 -530|Доказана теорема Пифагора|Пифагор|Квадрат гипотенузы равен сумме квадратов катетов; знали её и до Пифагора.|📐|Теорема Пифагора|теорема Пифагора
@@ -630,16 +630,24 @@ $('share').onclick = () => {
   $('cardImg').src = data;
   $('cardImg').alt = 'Результат: ' + points + ' из ' + total;
   $('cardLink').href = $('cardLink').textContent = URL_GAME;
-  $('cardSend').textContent = canSend() ? 'Отправить' : 'Скопировать ссылку';
+  $('cardSend').hidden = !canSend();
+  $('cardCopy').textContent = 'Скопировать со ссылкой';
   $('card').showModal();
 };
 $('cardSend').onclick = async () => {
   try {
-    if (canSend()) return await navigator.share({ files: [file], text: message() });
-    await navigator.clipboard.writeText(message());
-    $('cardSend').textContent = 'Скопировано ✓';
+    await navigator.share({ files: [file], text: message() });
   } catch (e) {
-    if (e.name !== 'AbortError') $('cardSend').textContent = 'Не вышло, скопируй ссылку выше';
+    if (e.name !== 'AbortError') $('cardSend').textContent = 'Не вышло отправить';
+  }
+};
+// только текст: если положить в буфер и картинку, мессенджеры вставят её без ссылки
+$('cardCopy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(message());
+    $('cardCopy').textContent = 'Скопировано ✓';
+  } catch {
+    $('cardCopy').textContent = 'Не вышло, скопируй ссылку выше';
   }
 };
 start();
