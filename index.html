@@ -480,12 +480,44 @@ function draw() {
     return card;
   })));
 }
+// px/мс: на входе в зону медленно, чтобы не проскочить, у самого края быстро
+function edgeSpeed(x, box) {
+  const zone = Math.min(160, (box.right - box.left) * .2);
+  const left = box.left + zone - x, right = x - box.right + zone;
+  const k = Math.min(Math.max(left, right, 0) / zone, 1);
+  return k && (left > right ? -1 : 1) * (.15 + 1.65 * k * k);
+}
 // перетаскивание пальцем и мышью: вбок рука листается, вверх карта летит на линию
 function drag(e, card, c) {
   if (e.button > 0 || !lives) return;
   const x0 = e.clientX, y0 = e.clientY, board = $('line');
-  let ghost, target = -1;
+  let ghost, target = -1, x, y, time, frame, rest = 0;
   const slots = () => [...board.children].filter(n => n.className.startsWith('slot'));
+  const aim = () => {
+    const box = board.getBoundingClientRect(), all = slots();
+    const near = y < box.bottom + 20 && y > box.top - 20;
+    target = -1;
+    if (near) {
+      let best = Infinity;
+      all.forEach((s, i) => {
+        const r = s.getBoundingClientRect(), dist = Math.abs(r.left + r.width / 2 - x);
+        if (dist < best) { best = dist; target = i; }
+      });
+    }
+    all.forEach((s, i) => s.classList.toggle('target', i === target));
+    return near && box;
+  };
+  // у края линия едет сама, даже если мышь стоит
+  const roll = now => {
+    const box = aim();
+    // копим доли пикселя: на 144+ Гц шаг меньше 1px и браузер его теряет
+    if (box) rest += edgeSpeed(x, box) * Math.min(now - (time ?? now), 50);
+    const step = Math.trunc(rest);
+    if (step) board.scrollLeft += step;
+    rest -= step;
+    time = now;
+    frame = requestAnimationFrame(roll);
+  };
   card.setPointerCapture(e.pointerId);
   card.onpointermove = m => {
     if (!ghost) {
@@ -498,26 +530,18 @@ function drag(e, card, c) {
       sel = c;
       last = null;
       mark(c);
+      frame = requestAnimationFrame(roll);
     }
-    ghost.style.left = m.clientX - 59 + 'px';
-    ghost.style.top = m.clientY - 110 + 'px';
-    const box = board.getBoundingClientRect();
-    if (m.clientX < box.left + 40) board.scrollLeft -= 12;
-    if (m.clientX > box.right - 40) board.scrollLeft += 12;
-    const all = slots();
-    target = -1;
-    if (m.clientY < box.bottom + 20 && m.clientY > box.top - 20) {
-      let best = Infinity;
-      all.forEach((s, i) => {
-        const r = s.getBoundingClientRect(), dist = Math.abs(r.left + r.width / 2 - m.clientX);
-        if (dist < best) { best = dist; target = i; }
-      });
-    }
-    all.forEach((s, i) => s.classList.toggle('target', i === target));
+    x = m.clientX;
+    y = m.clientY;
+    ghost.style.left = x - 59 + 'px';
+    ghost.style.top = y - 110 + 'px';
+    aim();
   };
   const end = drop => {
     card.onpointermove = card.onpointerup = card.onpointercancel = null;
     if (!ghost) return;
+    cancelAnimationFrame(frame);
     ghost.remove();
     if (drop && target >= 0) place(target);
     else { sel = null; draw(); }
@@ -539,7 +563,8 @@ for (const id of ['line', 'hand']) $(id).onwheel = e => {
   const b = $(id), d = e.deltaY, edge = d > 0 ? b.scrollLeft + b.clientWidth >= b.scrollWidth - 1 : b.scrollLeft <= 0;
   if (e.ctrlKey || edge || Math.abs(e.deltaX) > Math.abs(d)) return;
   e.preventDefault();
-  b.scrollLeft += d;
+  // щелчок колеса — примерно карта с «+»; мелкие шаги тачпада не трогаем
+  b.scrollLeft += Math.abs(d) < 50 ? d : d * 2.5;
 };
 $('line').addEventListener?.('click', e => { if (moved && e.detail) e.stopPropagation(); moved = false; }, true);
 function drawList() {
