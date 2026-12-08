@@ -342,7 +342,7 @@ const selected = () => CARDS.filter(c =>
   (!$('country').value || PEOPLE[c.who].country === $('country').value) &&
   (!$('field').value || PEOPLE[c.who].field === $('field').value));
 
-let deck, hand, line, lives, sel, total, last, points;
+let deck, hand, line, lives, sel, total, focus, points;
 function start() {
   const pool = selected().map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, 51);
   total = Math.max(pool.length - 1, 0);
@@ -352,7 +352,7 @@ function start() {
   lives = 10;
   points = 0;
   sel = null;
-  last = null;
+  focus = line[0];
   $('msg').textContent = '';
   draw();
   drawList();
@@ -366,7 +366,7 @@ function place(i) {
   else lives--;
   if (deck.length) hand.push(deck.shift());
   sel = null;
-  if (ok) last = c;
+  focus = ok ? c : i;
   $('msg').className = ok ? 'ok' : 'bad';
   $('msg').textContent = ok
     ? '✅ ' + yName(c.year) + ' — ' + c.title + '. ' + who(c) + '. ' + c.text
@@ -374,6 +374,7 @@ function place(i) {
   draw();
 }
 function draw() {
+  const kept = $('line').scrollLeft, show = n => setTimeout(() => n.scrollIntoView?.({ inline: 'center', block: 'nearest' }));
   const over = !lives || !hand.length;
   $('score').replaceChildren(...(total ? [el('span', String(deck.length), 'pile'), el('span', '❤️'.repeat(lives) + '🤍'.repeat(10 - lives), 'hearts'), el('span', String(points), 'points')] : []));
   $('line').className = sel ? 'picking' : '';
@@ -384,6 +385,7 @@ function draw() {
     const s = el('button', '+', 'slot');
     s.setAttribute('aria-label', 'Поставить сюда, место ' + (i + 1));
     s.onclick = () => place(i);
+    if (focus === i) show(s);
     return s;
   };
   const era = (icon, text) => { const d = el('div', '', 'era'); d.append(el('b', icon), el('span', text)); return d; };
@@ -399,10 +401,12 @@ function draw() {
     d.append(el('span', c.emoji, 'emoji'), more, el('span', c.title, 'title'), el('span', yName(c.year), 'year'));
     nodes.push(d);
     if (!over) nodes.push(slot(i + 1));
-    if (c === (last || line[0])) setTimeout(() => d.scrollIntoView?.({ inline: 'center', block: 'nearest' }));
+    if (c === focus) show(d);
   });
   nodes.push(era('🚀', 'позже →'));
   $('line').replaceChildren(...nodes);
+  $('line').scrollLeft = kept;
+  focus = null;
   // в руке только эмодзи и событие: ни года, ни имени
   $('hand').replaceChildren(...(over ? [] : hand.map(c => {
     const card = el('button');
