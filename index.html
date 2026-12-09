@@ -88,6 +88,7 @@ body.duel{box-shadow:inset 0 0 0 5px var(--turn)}body.duel.wait #hand{opacity:.5
 :root[data-theme=light] body{background:linear-gradient(#f5f2ff,#e4dcff) #f5f2ff}
 :root[data-theme=light] header button[aria-pressed=true]{color:#fff}
 :root[data-theme=light] .card,:root[data-theme=light] #hand button{border-color:#8f7bd9}
+@media(max-width:520px){#line{gap:4px;padding:8px 8px}.card{flex-basis:calc((100vw - 72px) / 3);padding:8px 4px 6px;border-radius:14px}.card .emoji{width:44px;height:44px;font-size:26px}.card .title{font-size:12.5px;line-height:1.2;overflow-wrap:anywhere}.card .year{font-size:15px;padding:2px 8px}.era{flex-basis:84px;font-size:12px}.era b{font-size:36px}.slot{flex-basis:18px;font-size:15px;border-radius:9px}.picking .slot{flex-basis:30px}.slot.target{flex-basis:46px}.slot.bad{border-width:3px;background:#ff8fa355}#hand button{flex-basis:calc((100vw - 44px) / 3);height:150px;font-size:12px}}
 @media(max-height:760px){body{height:auto;min-height:100dvh;overflow:auto}#line{flex:none;height:230px}#list{overflow:visible}}
 @media(prefers-reduced-motion:reduce){#msg.bad{animation:none}.card.new{animation:none;box-shadow:0 0 0 6px var(--ok)}}
 </style>
