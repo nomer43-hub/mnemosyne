@@ -902,24 +902,35 @@ $('share').onclick = async () => {
 // игра вдвоём: оба игрока соединяются с маленьким ретранслятором на Cloudflare (папка relay/), он пересылает сообщения между ними
 const RELAY = typeof location !== 'undefined' && /^https?:\/\/(localhost|127\.0\.0\.1)/.test(location.href) ? 'ws://localhost:8787' : 'wss://duel.mocca43.net.ru';
 function relay(id, role) {
-  const ws = new WebSocket(RELAY + '/room/' + id + '?role=' + role), h = {};
-  let peer = false;
+  // телефон при сворачивании рвёт соединение: пока игра не закрыта нами, переподключаемся к той же комнате (до 6 раз, и сразу при возврате на вкладку)
+  let ws, peer = false, dead = false, opened = false, tries = 0, timer;
+  const h = {};
   const ping = setInterval(() => conn.send({ t: '__p' }), 25000); // чтобы сеть не рвала молчащее соединение
   const conn = {
     get open() { return ws.readyState === 1 && peer; },
     on: (e, f) => (h[e] = f, conn),
     send: o => ws.readyState === 1 && ws.send(JSON.stringify(o)),
-    close: () => ws.close()
+    close: () => { dead = true; clearInterval(ping); clearTimeout(timer); document.removeEventListener?.('visibilitychange', wake); ws.close(); }
   };
-  ws.onopen = () => h.open?.();
-  ws.onmessage = e => {
-    let d; try { d = JSON.parse(e.data); } catch { return; }
-    if (d?.t === '__join' || d?.t === '__ok') peer = true;
-    if (d?.t === '__left') peer = false;
-    h.data?.(d);
+  const connect = () => {
+    const w = ws = new WebSocket(RELAY + '/room/' + id + '?role=' + role);
+    w.onopen = () => { const again = opened; opened = true; tries = 0; again ? h.again?.() : h.open?.(); };
+    w.onmessage = e => {
+      let d; try { d = JSON.parse(e.data); } catch { return; }
+      if (d?.t === '__join' || d?.t === '__ok') peer = true;
+      if (d?.t === '__left') peer = false;
+      h.data?.(d);
+    };
+    w.onclose = () => {
+      if (dead || w !== ws) return;
+      peer = false;
+      if (opened && tries < 6) { tries++; h.lost?.(); timer = setTimeout(connect, 700 * tries); } else { clearInterval(ping); h.close?.(); }
+    };
+    w.onerror = () => { if (!opened) { dead = true; clearInterval(ping); h.error?.(); } };
   };
-  ws.onclose = () => { clearInterval(ping); peer = false; h.close?.(); };
-  ws.onerror = () => h.error?.();
+  const wake = () => { if (!document.hidden && !dead && opened && ws.readyState > 1) { clearTimeout(timer); tries = 0; connect(); } };
+  document.addEventListener?.('visibilitychange', wake);
+  connect();
   return conn;
 }
 function status(text, link) {
@@ -936,6 +947,8 @@ const hostGame = async mode => {
   mine.link = (web ? location.href.split('#')[0] + '#room=' : '') + id;
   mine.conn.on('open', () => { status(web ? 'Отправь второму эту ссылку и жди его:' : 'Отправь второму этот код (он нажмёт «Войти по коду»):', mine.link); start(); });
   mine.conn.on('error', () => mine === net && leave('Не удалось подключиться к серверу игры. Проверь интернет и попробуй ещё раз; одиночная игра работает без сервера.'));
+  mine.conn.on('lost', () => mine === net && status('Связь прервалась, переподключаюсь…'));
+  mine.conn.on('again', () => mine === net && status(mine.joined ? '✅ ' + mine.names[1] + ' в комнате. Ссылка для повторного входа:' : 'Отправь второму эту ссылку и жди его:', mine.link));
   mine.conn.on('close', () => mine === net && leave('Связь с сервером игры потеряна. Создай игру заново.'));
   mine.conn.on('data', d => {
     if (d.t === '__join') status('Кто-то заходит в комнату…');
@@ -957,10 +970,11 @@ async function join(id) {
   const mine = net = { host: false, me: 1, conn: relay(id, 'guest'), names: [null, name], avs: [0, me.av] };
   const timer = setTimeout(() => mine === net && leave('Не удалось соединиться за 20 секунд. Проверь код и интернет.'), 20000);
   mine.conn.on('error', () => { clearTimeout(timer); mine === net && leave('Не удалось подключиться к серверу игры. Проверь интернет.'); });
+  mine.conn.on('lost', () => mine === net && status('Связь прервалась, переподключаюсь…'));
   mine.conn.on('close', () => { clearTimeout(timer); mine === net && leave('Хозяин игры отключился. Дальше играешь один.'); });
   mine.conn.on('data', d => {
-    if (d.t === '__nohost') { clearTimeout(timer); leave('Такой игры нет: проверь код или пусть хозяин создаст игру заново.'); }
-    else if (d.t === '__ok') { clearTimeout(timer); mine.conn.send({ t: 'hi', name, av: me.av }); status('Подключено. Ждём раздачу от хозяина…'); }
+    if (d.t === '__nohost') { if (!mine.seen) { clearTimeout(timer); leave('Такой игры нет: проверь код или пусть хозяин создаст игру заново.'); } }
+    else if (d.t === '__ok') { clearTimeout(timer); mine.seen = 1; mine.conn.send({ t: 'hi', name, av: me.av }); status('Подключено. Ждём раздачу от хозяина…'); }
     else if (d.t === 's') { load(d); $('netText').textContent = (duel() ? 'Дуэль' : 'Выживание') + ' с игроком ' + who2(0) + ' началась.'; }
   });
 }
