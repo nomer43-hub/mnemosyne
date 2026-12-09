@@ -902,7 +902,7 @@ $('share').onclick = async () => {
 // игра вдвоём: оба игрока соединяются с маленьким ретранслятором на Cloudflare (папка relay/), он пересылает сообщения между ними
 const RELAY = typeof location !== 'undefined' && /^https?:\/\/(localhost|127\.0\.0\.1)/.test(location.href) ? 'ws://localhost:8787' : 'wss://duel.mocca43.net.ru';
 function relay(id, role) {
-  // телефон при сворачивании рвёт соединение: пока игра не закрыта нами, переподключаемся к той же комнате (до 6 раз, и сразу при возврате на вкладку)
+  // телефон при сворачивании рвёт соединение: пока игра не закрыта нами, переподключаемся к той же комнате (до 12 раз, и сразу при возврате на вкладку)
   let ws, peer = false, dead = false, opened = false, tries = 0, timer;
   const h = {};
   const ping = setInterval(() => conn.send({ t: '__p' }), 25000); // чтобы сеть не рвала молчащее соединение
@@ -924,7 +924,7 @@ function relay(id, role) {
     w.onclose = () => {
       if (dead || w !== ws) return;
       peer = false;
-      if (opened && tries < 6) { tries++; h.lost?.(); timer = setTimeout(connect, 700 * tries); } else { clearInterval(ping); h.close?.(); }
+      if (opened && tries < 12) { tries++; h.lost?.(); timer = setTimeout(connect, Math.min(700 * tries, 3000)); } else { clearInterval(ping); h.close?.(); }
     };
     w.onerror = () => { if (!opened) { dead = true; clearInterval(ping); h.error?.(); } };
   };
