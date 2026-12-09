@@ -899,7 +899,7 @@ $('share').onclick = async () => {
   } catch {}
 };
 // игра вдвоём: оба игрока соединяются с маленьким ретранслятором на Cloudflare (папка relay/), он пересылает сообщения между ними
-const RELAY = typeof location !== 'undefined' && /^https?:\/\/(localhost|127\.0\.0\.1)/.test(location.href) ? 'ws://localhost:8787' : 'wss://play.mocca43.net.ru';
+const RELAY = typeof location !== 'undefined' && /^https?:\/\/(localhost|127\.0\.0\.1)/.test(location.href) ? 'ws://localhost:8787' : 'wss://duel.mocca43.net.ru';
 function relay(id, role) {
   const ws = new WebSocket(RELAY + '/room/' + id + '?role=' + role), h = {};
   let peer = false;
