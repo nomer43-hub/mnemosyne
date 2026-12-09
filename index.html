@@ -449,7 +449,7 @@ function recordText(prev, now, win) {
 }
 // кооп: net = {host, me, peer, conn}; хозяин хранит hands и рассылает состояние, гость шлёт только ходы
 // правила дуэли: по 5 карт, верный ход карту не добирает, ошибка — карта остаётся и берётся штрафная; жизней нет, errs — ошибки игроков
-let net = null, hands, turn = 0, winner = null, other = 0, errs = [0, 0];
+let net = null, hands, turn = 0, winner = null, other = 0, errs = [0, 0], lv = [10, 10], oppLives = 10;
 const HAND = 5;
 // режимы игры вдвоём: 'duel' (штрафные карты вместо жизней) и 'surv' — выживание: общие 10 жизней, карта после каждого хода, как было сначала
 const duel = () => net?.mode === 'duel';
@@ -467,7 +467,7 @@ function start() {
   line = pool.splice(0, 1);
   seed = line[0];
   hand = pool.splice(0, duel() ? HAND : 3);
-  errs = [0, 0];
+  errs = [0, 0]; lv = [10, 10]; oppLives = 10;
   if (net) { hands = [hand, pool.splice(0, duel() ? HAND : 3)]; turn = 0; }
   winner = null;
   deck = pool;
@@ -505,7 +505,9 @@ function move(h, c, i) {
   else {
     streak = 0;
     if (net) errs[h === hands[1] ? 1 : 0]++;
-    if (duel()) { if (deck.length) h.push(deck.shift()); } else lives--;
+    if (duel()) { if (deck.length) h.push(deck.shift()); }
+    else if (net) { lv[h === hands[1] ? 1 : 0]--; lives = lv[0]; oppLives = lv[1]; } // выживание: у каждого свои жизни
+    else lives--;
     tips.set(c, range(c.year, (misses.get(c) || []).length, tips.get(c))); misses.set(c, [...(misses.get(c) || []), [line[i - 1], line[i]]]); }
   if (!duel() && deck.length) h.push(deck.shift());
   return ok;
@@ -553,7 +555,7 @@ const say = ({ mover, ok, c }) => {
 };
 const bonusText = () => '+' + gain.base + (gain.combo ? ' · 🔥 +' + gain.combo + ' за серию' : '') + (gain.acc ? ' · 🎯 +' + gain.acc + ' за точность' : '');
 function after(ev) {
-  if (net && !duel()) { winner = hands[ev.mover].length ? null : ev.mover; turn = 1 - ev.mover; send(ev); }
+  if (net && !duel()) { winner = !lv[0] ? 1 : !lv[1] ? 0 : hands[ev.mover].length ? null : ev.mover; turn = 1 - ev.mover; send(ev); }
   else if (net) {
     // хозяин ходит первым, поэтому если он выложил руку, второй доигрывает свой последний ход; обе руки пусты — решают ошибки, потом ничья (2)
     const [a, b] = hands;
@@ -565,7 +567,7 @@ function after(ev) {
   draw();
 }
 function place(i) {
-  if (!sel || !lives) return;
+  if (!sel || !lives || (net && winner !== null)) return;
   if (net && (!net.conn?.open || turn !== net.me)) { $('msg').className = ''; $('msg').textContent = net.conn?.open ? 'Сейчас ход соперника.' : 'Ждём второго игрока.'; return; }
   const c = sel;
   sel = null;
@@ -579,19 +581,19 @@ function place(i) {
 // ход гостя: хозяин проверяет очередь и карту, потому что верить присланному нельзя
 function hostMove({ c, i }) {
   const card = CARDS[c];
-  if (!net?.host || turn !== 1 || winner !== null || !lives || !hands[1].includes(card) || !Number.isInteger(i) || i < 0 || i > line.length) return;
+  if (!net?.host || turn !== 1 || winner !== null || !hands[1].includes(card) || !Number.isInteger(i) || i < 0 || i > line.length) return;
   const ok = move(hands[1], card, i);
   last = null;
   if (ok) focus = card;
   after({ mover: 1, ok, c });
 }
 // состояние для игрока p: колода и чужая рука — только числом
-const snap = (p, ev) => ({ t: 's', ev, line: line.map(ix), deck: deck.length, hand: hands[p].map(ix), other: hands[1 - p].length, lives, points, total, turn, winner, names: net.names, avs: net.avs, errs, mode: net.mode,
+const snap = (p, ev) => ({ t: 's', ev, line: line.map(ix), deck: deck.length, hand: hands[p].map(ix), other: hands[1 - p].length, lives: duel() ? lives : lv[p], opp: duel() ? lives : lv[1 - p], points, total, turn, winner, names: net.names, avs: net.avs, errs, mode: net.mode,
   misses: [...misses].map(([c, a]) => [ix(c), a.map(([x, y]) => [ix(x), ix(y)])]), tips: [...tips].map(([c, r]) => [ix(c), r]) });
 const send = ev => { if (net?.host && net.conn?.open) net.conn.send(snap(1, ev)); };
 function load(s) {
   const C = i => CARDS[i]; // C(-1) = undefined: край линии
-  ({ lives, points, total, turn, winner } = s);
+  ({ lives, points, total, turn, winner } = s); oppLives = s.opp ?? lives;
   if (s.names) { net.names = s.names; net.avs = s.avs; }
   errs = s.errs || [0, 0]; net.mode = s.mode;
   line = s.line.map(C); deck = new Array(s.deck); hand = s.hand.map(C); other = s.other;
@@ -644,13 +646,14 @@ function draw() {
   showTurn();
   $('tabList').hidden = !!net; // в дуэли шпаргалка выдала бы ответы
   if (net && !$('list').hidden) $('tabGame').onclick();
-  $('score').replaceChildren(...(total ? [el('span', String(deck.length), 'pile'), el('span', duel() ? '🃏 ' + (hand?.length ?? 0) + ' : ' + (net.host ? hands[1].length : other) : '❤️'.repeat(lives) + '💀'.repeat(10 - lives), 'hearts'), el('span', duel() ? '❌ ' + errs[net.me] : String(net ? points : score), 'points')] : []));
-  [['Карт в колоде: ' + deck.length], [duel() ? 'Карт в руке: у тебя ' + hand.length + ', у соперника ' + (net.host ? hands[1].length : other) : 'Жизней: ' + lives + ' из 10'], [duel() ? 'Твоих ошибок: ' + errs[net.me] : net ? 'Верно: ' + points : 'Очки: ' + score + (streak > 1 ? ', серия ' + streak : '')]].forEach(([label], i) => {
+  $('score').replaceChildren(...(total ? [el('span', String(deck.length), 'pile'), el('span', duel() ? '🃏 ' + (hand?.length ?? 0) + ' : ' + (net.host ? hands[1].length : other) : '❤️'.repeat(lives) + '💀'.repeat(10 - lives), 'hearts'), el('span', duel() ? '❌ ' + errs[net.me] : net ? '❤️' + oppLives : String(score), 'points')] : []));
+  [['Карт в колоде: ' + deck.length], [duel() ? 'Карт в руке: у тебя ' + hand.length + ', у соперника ' + (net.host ? hands[1].length : other) : 'Жизней: ' + lives + ' из 10'], [duel() ? 'Твоих ошибок: ' + errs[net.me] : net ? 'Жизней у соперника: ' + oppLives : 'Очки: ' + score + (streak > 1 ? ', серия ' + streak : '')]].forEach(([label], i) => {
     const n = $('score').children?.[i];
     if (n) { n.setAttribute('role', 'img'); n.setAttribute('aria-label', label); n.title = label; }
   });
   $('line').className = sel ? 'picking' : '';
   $('hint').textContent = !total ? 'Под такой фильтр карточек слишком мало, смотри шпаргалку.'
+    : net && winner !== null && !duel() ? (winner === net.me ? 'Победа! ' + (oppLives ? 'Ты первым выложил руку.' : who2(1 - net.me) + ' потерял все жизни.') : 'Поражение. ' + (lives ? who2(winner) + ' первым выложил руку.' : 'У тебя кончились жизни.') + ' Ниже твои неразгаданные карты.')
     : !lives ? 'Жизни кончились. Верно: ' + points + ' из ' + total + '. Ниже неразгаданные: нажми на карту, чтобы изучить.'
     : net && winner !== null && !duel() ? (winner === net.me ? 'Победа! Ты первым выложил руку.' : who2(winner) + ' первым выложил руку.')
     : net && winner !== null ? (winner === 2 ? 'Ничья: оба выложили руки, ошибок поровну.' : (winner === net.me ? 'Победа! ' : 'Поражение. ') + 'Ошибок: ты ' + errs[net.me] + ', ' + who2(1 - net.me) + ' ' + errs[1 - net.me] + '.')
